@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {
-  nextTick, ref, toRaw, watch, type PropType
+  computed, nextTick, ref, toRaw, watch, type PropType
 } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from '@shell/composables/useI18n';
 import { Banner } from '@components/Banner';
 import type { ActionPayload } from '@a2ui/web_core/state';
 import { A2uiSurface, useA2uiSession } from '@a2ui-demo/a2ui-vue';
-import { A2uiHostDialogs, A2uiRolloutCard, DEMO_INGRESS_DOMAIN, useDashboardA2uiHost } from '@a2ui-demo/host';
+import {
+  A2uiHostDialogs, A2uiRolloutCard, A2uiSaveView, DEMO_INGRESS_DOMAIN, useDashboardA2uiHost
+} from '@a2ui-demo/host';
 import { ContextTag, Message, Role } from '../../types';
 import { repairPrompt, shouldRequestRepair } from './repair';
 
@@ -32,10 +34,28 @@ const emit = defineEmits(['send:message']);
 const store = useStore();
 const { t } = useI18n(store);
 
+const contextNamespace = computed(() => (store.getters['rancher-ai-ui/context/all'] || []).find((c: { tag: string }) => c.tag === ContextTag.NAMESPACE)?.value);
+
+const saveNamespace = computed(() => {
+  if (contextNamespace.value) {
+    return String(contextNamespace.value);
+  }
+  for (const m of props.messages) {
+    const components = (m as { updateComponents?: { components?: { namespace?: unknown }[] } })?.updateComponents?.components ?? [];
+    const found = components.find((c) => typeof c.namespace === 'string' && c.namespace.trim());
+
+    if (found) {
+      return String(found.namespace);
+    }
+  }
+
+  return undefined;
+});
+
 // Shared with the demo page: catalogs, live status, and the write gate (review_change and
 // review_create open Dashboard's own dry-run review in the browser instead of reaching the agent).
 const host = useDashboardA2uiHost({
-  namespace:     () => (store.getters['rancher-ai-ui/context/all'] || []).find((c: { tag: string }) => c.tag === ContextTag.NAMESPACE)?.value,
+  namespace:     () => contextNamespace.value,
   ingressDomain: DEMO_INGRESS_DOMAIN,
 });
 
@@ -103,6 +123,13 @@ watch(() => props.completed, async(completed) => {
       :key="surface.id"
       :surface="surface"
       :catalogs="session.catalogs"
+    />
+    <A2uiSaveView
+      v-if="props.completed && session.surfaces.value.length && !session.errors.value.length"
+      :host="host"
+      :messages="props.messages"
+      :namespace="saveNamespace"
+      source="Liz"
     />
     <A2uiRolloutCard :host="host" />
     <A2uiHostDialogs :host="host" />
