@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { watch, type PropType } from 'vue';
+import { useStore } from 'vuex';
 import { Banner } from '@components/Banner';
 import type { ActionPayload } from '@a2ui/web_core/state';
 import { A2uiSurface, useA2uiSession } from '@a2ui-demo/a2ui-vue';
-import { dashboardVueCatalog, rancherVueCatalog } from '@a2ui-demo/rancher-catalog';
+import { dashboardVueCatalog, provideLiveResourceStatus, rancherVueCatalog } from '@a2ui-demo/rancher-catalog';
 import { Message, Role } from '../../types';
+import { createStoreResourceResolver } from './store-resource-status';
 
 const props = defineProps({
   messages: {
@@ -18,6 +20,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['send:message']);
+
+// ResourceSummary shows the store's live status instead of the numbers the agent wrote.
+provideLiveResourceStatus(createStoreResourceResolver(useStore()));
 
 const session = useA2uiSession({
   catalogs: [rancherVueCatalog, dashboardVueCatalog],
