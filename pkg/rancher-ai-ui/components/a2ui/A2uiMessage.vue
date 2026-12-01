@@ -7,9 +7,8 @@ import { useI18n } from '@shell/composables/useI18n';
 import { Banner } from '@components/Banner';
 import type { ActionPayload } from '@a2ui/web_core/state';
 import { A2uiSurface, useA2uiSession } from '@a2ui-demo/a2ui-vue';
-import { dashboardVueCatalog, provideLiveResourceStatus, rancherVueCatalog } from '@a2ui-demo/rancher-catalog';
-import { Message, Role } from '../../types';
-import { createStoreResourceResolver } from './store-resource-status';
+import { A2uiHostDialogs, A2uiRolloutCard, useDashboardA2uiHost } from '@a2ui-demo/host';
+import { ContextTag, Message, Role } from '../../types';
 import { repairPrompt, shouldRequestRepair } from './repair';
 
 const props = defineProps({
@@ -33,13 +32,14 @@ const emit = defineEmits(['send:message']);
 const store = useStore();
 const { t } = useI18n(store);
 
-// ResourceSummary shows the store's live status instead of the numbers the agent wrote.
-provideLiveResourceStatus(createStoreResourceResolver(store));
+// Shared with the demo page: catalogs, live status, and the write gate (review_change and
+// review_create open Dashboard's own dry-run review in the browser instead of reaching the agent).
+const host = useDashboardA2uiHost({ namespace: () => (store.getters['rancher-ai-ui/context/all'] || []).find((c: { tag: string }) => c.tag === ContextTag.NAMESPACE)?.value });
 
 const session = useA2uiSession({
-  catalogs: [rancherVueCatalog, dashboardVueCatalog],
+  catalogs: host.catalogs,
   onAction(action: ActionPayload) {
-    if (props.disabled) {
+    if (props.disabled || host.onAction(action)) {
       return;
     }
 
@@ -101,6 +101,8 @@ watch(() => props.completed, async(completed) => {
       :surface="surface"
       :catalogs="session.catalogs"
     />
+    <A2uiRolloutCard :host="host" />
+    <A2uiHostDialogs :host="host" />
     <Banner
       v-if="session.errors.value.length"
       color="warning"

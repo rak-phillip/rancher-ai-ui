@@ -94,6 +94,9 @@ export default function(extension: IExtension, { store }: any): void {
   extension.addDashboardStore(storageStore.config.namespace, storageStore.specifics, storageStore.config);
   extension.addDashboardStore(notificationStore.config.namespace, notificationStore.specifics, notificationStore.config);
 
+  // Hack week: strings for the shared A2UI host (review dialogs, rollout card, catalog), read from the dashboard worktree.
+  extension.addL10n('en-us', () => import('@a2ui-demo/l10n/en-us.yaml'));
+
   // Inject hooks in the main window
   Hooks.inject(BadgeSlidingOverlay, store);
   Hooks.inject(BannerButtonOverlay, store);
