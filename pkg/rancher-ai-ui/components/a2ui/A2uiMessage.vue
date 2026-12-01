@@ -7,7 +7,7 @@ import { useI18n } from '@shell/composables/useI18n';
 import { Banner } from '@components/Banner';
 import type { ActionPayload } from '@a2ui/web_core/state';
 import { A2uiSurface, useA2uiSession } from '@a2ui-demo/a2ui-vue';
-import { A2uiHostDialogs, A2uiRolloutCard, useDashboardA2uiHost } from '@a2ui-demo/host';
+import { A2uiHostDialogs, A2uiRolloutCard, DEMO_INGRESS_DOMAIN, useDashboardA2uiHost } from '@a2ui-demo/host';
 import { ContextTag, Message, Role } from '../../types';
 import { repairPrompt, shouldRequestRepair } from './repair';
 
@@ -34,7 +34,10 @@ const { t } = useI18n(store);
 
 // Shared with the demo page: catalogs, live status, and the write gate (review_change and
 // review_create open Dashboard's own dry-run review in the browser instead of reaching the agent).
-const host = useDashboardA2uiHost({ namespace: () => (store.getters['rancher-ai-ui/context/all'] || []).find((c: { tag: string }) => c.tag === ContextTag.NAMESPACE)?.value });
+const host = useDashboardA2uiHost({
+  namespace:     () => (store.getters['rancher-ai-ui/context/all'] || []).find((c: { tag: string }) => c.tag === ContextTag.NAMESPACE)?.value,
+  ingressDomain: DEMO_INGRESS_DOMAIN,
+});
 
 const session = useA2uiSession({
   catalogs: host.catalogs,
