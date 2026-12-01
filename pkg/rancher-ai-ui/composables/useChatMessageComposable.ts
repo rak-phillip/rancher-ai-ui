@@ -42,6 +42,7 @@ import {
   formatChatMetadata,
   formatChatErrorMessage,
   formatTools,
+  formatA2ui,
   formatSubAgentProcessingMetadata,
   formatAgentMetadata,
   formatMcpAuthenticationRequest,
@@ -868,6 +869,13 @@ export function useChatMessageComposable(
         }
 
         currentMsg.value.messageContent += data;
+
+        if (currentMsg.value.messageContent?.includes(Tag.A2uiStart) && currentMsg.value.messageContent?.includes(Tag.A2uiEnd)) {
+          const { messages, remaining } = formatA2ui([...(currentMsg.value.a2ui || [])], currentMsg.value.messageContent);
+
+          currentMsg.value.a2ui = messages;
+          currentMsg.value.messageContent = remaining;
+        }
 
         if (currentMsg.value.messageContent?.includes(Tag.ToolsStart) && currentMsg.value.messageContent?.includes(Tag.ToolsEnd)) {
           const { tools, remaining } = formatTools(currentMsg.value.tools || [], currentMsg.value.messageContent);

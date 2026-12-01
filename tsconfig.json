@@ -28,6 +28,9 @@
       "@components/*": [
         "./node_modules/@rancher/shell/rancher-components/*"
       ],
+      "@a2ui-demo/*": [
+        "../../rancher-dashboard/a2ui-hack-week/pkg/a2ui-demo/*"
+      ],
     },
     "typeRoots": [
       "./node_modules",

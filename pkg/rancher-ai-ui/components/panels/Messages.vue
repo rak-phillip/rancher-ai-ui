@@ -11,7 +11,7 @@ import {
   StorageKey,
   Agent
 } from '../../types';
-import { formatMessageContent } from '../../utils/format';
+import { formatMessageContent, hidePendingA2ui } from '../../utils/format';
 import MessageComponent from '../message/index.vue';
 import Welcome from '../message/template/Welcome.vue';
 import NoPermission from '../message/template/NoPermissions.vue';
@@ -198,7 +198,7 @@ const formattedMessages = computed<FormattedMessage[]>(() => {
     )
     .map((m) => ({
       ...m,
-      formattedMessageContent:  m.role === Role.Assistant || !!m.summaryContent ? formatMessageContent(m.messageContent || '') : m.messageContent,
+      formattedMessageContent:  m.role === Role.Assistant || !!m.summaryContent ? formatMessageContent(hidePendingA2ui(m.messageContent || '')) : m.messageContent,
       formattedThinkingContent: m.role === Role.Assistant ? formatMessageContent(m.thinkingContent || '') : '',
     }))
     .sort((a, b) => ((Number(a.timestamp) || 0) - (Number(b.timestamp) || 0)) || (`${ a.id  }`).localeCompare(`${ b.id  }`));

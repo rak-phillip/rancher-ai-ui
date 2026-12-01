@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@a2ui/web_core": "0.16.1",
     "@rancher/shell": "3.0.16-rc.1"
   },
   "resolutions": {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, type PropType } from 'vue';
+import { computed, defineAsyncComponent, nextTick, type PropType } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from '@shell/composables/useI18n';
 import RcButton from '@components/RcButton/RcButton.vue';
@@ -21,6 +21,9 @@ import SystemAvatar from './avatar/SystemAvatar.vue';
 import Processing from '../Processing.vue';
 import BubbleButton from '../BubbleButton.vue';
 import { useInputComposable } from '../../composables/useInputComposable';
+
+// Loaded on first use: it brings in web_core and zod.
+const A2uiMessage = defineAsyncComponent(() => import('../a2ui/A2uiMessage.vue'));
 
 const store = useStore();
 const { t } = useI18n(store);
@@ -200,6 +203,13 @@ function handleToolAction(event: ToolActionEvent) {
             }"
           />
         </div>
+        <A2uiMessage
+          v-if="props.message.a2ui?.length"
+          class="mmt-2"
+          :messages="props.message.a2ui"
+          :disabled="props.disabled || props.pendingConfirmation"
+          @send:message="emit('send:message', $event)"
+        />
         <template v-if="!props.message.confirmation">
           <Tools
             :key="props.message.tools?.length"

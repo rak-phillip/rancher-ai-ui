@@ -935,4 +935,11 @@ aiConfig:
         redeploy: 'Applying new settings will redeploy the AI agent.'
         unknownStorage: 'If the AI Agent is using in-memory storage and there are existing chats, including those of other users, <b>all messages might be lost</b> after applying the new settings.'
         inMemory: 'The AI Agent is using in-memory storage. If there are existing chats, including those of other users, <b>all messages will be lost</b> after applying the new settings.'
-        continue: 'Do you want to continue?'
+        continue: 'Do you want to continue?'# Hack week: keys used by the A2UI Dashboard catalog, read from the a2ui-demo worktree
+a2uiDemo:
+  resourceSummary:
+    ready: Ready
+    notReady: Not ready
+    replaced: Replaced
+    count: '{ready}/{desired} ready'
+    namespace: 'in {namespace}'

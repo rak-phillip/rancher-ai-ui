@@ -280,6 +280,38 @@ export function formatTools(tools: ToolCall[], remaining: string): { tools: Tool
   };
 }
 
+/**
+ * Moves every complete <a2ui> block out of `remaining` into `messages`.
+ * A block holds one A2UI message or an array of them.
+ */
+export function formatA2ui(messages: unknown[], remaining: string): { messages: unknown[]; remaining: string } {
+  const re = /<a2ui\b[^>]*>([\s\S]*?)<\/a2ui>/gi;
+
+  remaining = (remaining || '').replace(re, (_, inner: string) => {
+    try {
+      const parsed = JSON.parse(inner);
+
+      messages.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+    } catch (err) {
+      error('Failed to parse a2ui content:', err);
+    }
+
+    return '';
+  }).trim();
+
+  return {
+    messages,
+    remaining
+  };
+}
+
+/**
+ * Hides an <a2ui> block that is still streaming, so its JSON never flashes in the chat.
+ */
+export function hidePendingA2ui(value: string): string {
+  return value.replace(/<a2ui\b[\s\S]*$/i, '');
+}
+
 export function formatPlanning(value: string): MessagePlanning | null {
   value = value.replaceAll(Tag.PlanningStart, '').replaceAll(Tag.PlanningEnd, '').trim();
 

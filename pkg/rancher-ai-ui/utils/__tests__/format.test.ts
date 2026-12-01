@@ -4,6 +4,8 @@ import {
   buildMessageFromHistoryMessage,
   formatPlanning,
   formatConfirmationActions,
+  formatA2ui,
+  hidePendingA2ui,
 } from '../format';
 import {
   Role, HistoryChatMessage, MessageStopType, Agent,
@@ -470,5 +472,83 @@ describe('formatConfirmationActions', () => {
     const result = formatConfirmationActions(`${ Tag.ConfirmationStart }${ payload }${ Tag.ConfirmationEnd }`);
 
     expect(result?.[0].detail).toBe('The pod will be deleted');
+  });
+});
+
+describe('formatA2ui', () => {
+  const create = {
+    version:       'v1.0',
+    createSurface: {
+      surfaceId: 's1',
+      catalogId: 'basic'
+    }
+  };
+  const update = {
+    version:          'v1.0',
+    updateComponents: {
+      surfaceId:  's1',
+      components: []
+    }
+  };
+
+  it('moves an array of messages out of the text', () => {
+    const result = formatA2ui([], `Before <a2ui>${ JSON.stringify([create, update]) }</a2ui> after`);
+
+    expect(result).toStrictEqual({
+      messages:  [create, update],
+      remaining: 'Before  after'
+    });
+  });
+
+  it('accepts a single message object', () => {
+    const result = formatA2ui([], `<a2ui>${ JSON.stringify(create) }</a2ui>`);
+
+    expect(result).toStrictEqual({
+      messages:  [create],
+      remaining: ''
+    });
+  });
+
+  it('appends every block in order after existing messages', () => {
+    const result = formatA2ui([create], `<a2ui>${ JSON.stringify(update) }</a2ui>x<a2ui>${ JSON.stringify(create) }</a2ui>`);
+
+    expect(result.messages).toStrictEqual([create, update, create]);
+  });
+
+  it('leaves an unclosed block in the text for a later chunk', () => {
+    const text = `Hi <a2ui>[{"version":`;
+
+    expect(formatA2ui([], text)).toStrictEqual({
+      messages:  [],
+      remaining: text
+    });
+  });
+
+  it('drops a block whose JSON is invalid without adding messages', () => {
+    expect(formatA2ui([], 'a<a2ui>{nope</a2ui>b')).toStrictEqual({
+      messages:  [],
+      remaining: 'ab'
+    });
+  });
+
+  it.each([
+    ['', ''],
+    [undefined as unknown as string, ''],
+  ])('treats %p as empty text', (input, remaining) => {
+    expect(formatA2ui([], input)).toStrictEqual({
+      messages: [],
+      remaining
+    });
+  });
+});
+
+describe('hidePendingA2ui', () => {
+  it.each([
+    ['Hi <a2ui>[{"version"', 'Hi '],
+    ['Hi <a2ui>[]</a2ui> there', 'Hi '],
+    ['No surface here', 'No surface here'],
+    ['', ''],
+  ])('turns %p into %p', (input, expected) => {
+    expect(hidePendingA2ui(input)).toStrictEqual(expected);
   });
 });

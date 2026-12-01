@@ -19,6 +19,8 @@ export const enum Tag {
   StopEnd = '</stop-message>',
   ToolsStart = '<ui-tools>',
   ToolsEnd = '</ui-tools>',
+  A2uiStart = '<a2ui>',
+  A2uiEnd = '</a2ui>',
   McpResultStart = '<mcp-response>',
   McpResultEnd = '</mcp-response>',
   ConfirmationStart = '<confirmation-response>',
@@ -246,6 +248,8 @@ export interface MessagePlanningTask {
   status?: MessagePlanningStatus;
   agent?: string;
   tools?: ToolCall[];
+  // A2UI v1.0 server-to-client messages, in arrival order
+  a2ui?: unknown[];
 }
 
 export interface MessagePlanning {
