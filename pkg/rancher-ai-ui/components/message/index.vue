@@ -207,6 +207,7 @@ function handleToolAction(event: ToolActionEvent) {
           v-if="props.message.a2ui?.length"
           class="mmt-2"
           :messages="props.message.a2ui"
+          :completed="!!props.message.completed"
           :disabled="props.disabled || props.pendingConfirmation"
           @send:message="emit('send:message', $event)"
         />

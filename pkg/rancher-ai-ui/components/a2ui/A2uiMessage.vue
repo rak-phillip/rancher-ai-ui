@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { watch, type PropType } from 'vue';
+import {
+  nextTick, ref, toRaw, watch, type PropType
+} from 'vue';
 import { useStore } from 'vuex';
+import { useI18n } from '@shell/composables/useI18n';
 import { Banner } from '@components/Banner';
 import type { ActionPayload } from '@a2ui/web_core/state';
 import { A2uiSurface, useA2uiSession } from '@a2ui-demo/a2ui-vue';
 import { dashboardVueCatalog, provideLiveResourceStatus, rancherVueCatalog } from '@a2ui-demo/rancher-catalog';
 import { Message, Role } from '../../types';
 import { createStoreResourceResolver } from './store-resource-status';
+import { repairPrompt, shouldRequestRepair } from './repair';
 
 const props = defineProps({
   messages: {
@@ -17,12 +21,20 @@ const props = defineProps({
     type:    Boolean,
     default: false,
   },
+  // The agent finished this answer, so no more blocks will arrive.
+  completed: {
+    type:    Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['send:message']);
 
+const store = useStore();
+const { t } = useI18n(store);
+
 // ResourceSummary shows the store's live status instead of the numbers the agent wrote.
-provideLiveResourceStatus(createStoreResourceResolver(useStore()));
+provideLiveResourceStatus(createStoreResourceResolver(store));
 
 const session = useA2uiSession({
   catalogs: [rancherVueCatalog, dashboardVueCatalog],
@@ -50,6 +62,31 @@ watch(() => props.messages.length, (length) => {
     processed = length;
   }
 }, { immediate: true });
+
+const repairRequested = ref(false);
+
+// Until the agent validates its own output (see the design note), send a rejected surface back once.
+watch(() => props.completed, async(completed) => {
+  if (!completed) {
+    return;
+  }
+  // Resolver errors, such as an unknown component, appear once the surface renders.
+  await nextTick();
+
+  const errors = session.errors.value;
+
+  if (shouldRequestRepair(toRaw(props.messages), errors.length)) {
+    repairRequested.value = true;
+
+    const message: Message = {
+      role:           Role.User,
+      summaryContent: t('ai.a2ui.repair.summary'),
+      messageContent: repairPrompt(errors),
+    };
+
+    emit('send:message', message);
+  }
+}, { immediate: true });
 </script>
 
 <template>
@@ -68,6 +105,9 @@ watch(() => props.messages.length, (length) => {
       v-if="session.errors.value.length"
       color="warning"
     >
+      <p v-if="repairRequested">
+        {{ t('ai.a2ui.repair.requested') }}
+      </p>
       {{ session.errors.value.map((e) => `${ e.code }: ${ e.message }`).join('\n') }}
     </Banner>
   </div>
